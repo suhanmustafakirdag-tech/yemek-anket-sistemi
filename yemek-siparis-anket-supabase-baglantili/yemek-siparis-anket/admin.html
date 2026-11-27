@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anket Yönetim Paneli</title><link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script></head>
+<body><main class="page">
+<h1>Anket Yönetim Paneli</h1>
+<section id="loginBox">
+<p>Yönetici hesabınızla giriş yapın.</p>
+<form id="loginForm"><p><input id="email" type="email" placeholder="E-posta" required></p>
+<p><input id="password" type="password" placeholder="Şifre" required></p>
+<button>Giriş yap</button></form><p id="adminStatus"></p>
+</section>
+<section id="dataBox" hidden>
+<p id="count"></p><button id="refresh">Yanıtları yenile</button> <button id="export">Excel (.xlsx) indir</button> <button id="logout">Çıkış yap</button>
+<div class="table-wrap"><table id="results"><thead><tr><th>Tarih</th><th>Kullanım sıklığı</th><th>En sık kullanılan</th><th>Yaş</th><th>Cinsiyet</th></tr></thead><tbody></tbody></table></div>
+</section></main>
+<script>
+const URL="https://jaxuowbwddnpqcjdiuua.supabase.co", KEY="sb_publishable_lV_u6Bfv50DZrxJBQ7f3LQ_BqT9vVxs";
+const client=window.supabase.createClient(URL,KEY);
+let rows=[];
+const $=id=>document.getElementById(id);
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const {error}=await client.auth.signInWithPassword({email:$("email").value,password:$("password").value});$("adminStatus").textContent=error? "Giriş başarısız. Bilgileri kontrol edin.":"";if(!error)load();});
+async function load(){const {data,error}=await client.from("survey_responses").select("*").order("created_at",{ascending:false});if(error){$("adminStatus").textContent="Yanıtlar alınamadı.";return;}rows=data;$("loginBox").hidden=true;$("dataBox").hidden=false;$("count").textContent=`Toplam katılımcı: ${rows.length}`;$("results").querySelector("tbody").innerHTML=rows.map(r=>{let d=r.response;return `<tr><td>${new Date(r.created_at).toLocaleString("tr-TR")}</td><td>${d.frequency}</td><td>${d.favorite_app}</td><td>${d.age}</td><td>${d.gender}</td></tr>`}).join("");}
+$("refresh").onclick=load;
+$("logout").onclick=async()=>{await client.auth.signOut();$("dataBox").hidden=true;$("loginBox").hidden=false;};
+$("export").onclick=()=>{const criteria=["Teslimat Hızı","Uygulama Kullanım Kolaylığı","Fiyat ve Kampanyalar","Restoran Çeşitliliği","Müşteri Desteği"];const apps=["Yemeksepeti","Getir","Trendyol Go (Uber Eats)","Migros Yemek","Fuudy"];const pairs=[[0,1],[0,2],[0,3],[0,4],[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]];
+const out=rows.map(r=>{let d=r.response,o={"Kayıt Tarihi":r.created_at,"Kullanım sıklığı":d.frequency,"En sık kullanılan uygulama":d.favorite_app,"Yaş":d.age,"Cinsiyet":d.gender};pairs.forEach((p,i)=>o[`AHP: ${criteria[p[0]]} / ${criteria[p[1]]}`]=d.ahp[i]);apps.forEach((a,i)=>criteria.forEach((c,j)=>o[`TOPSIS: ${a} / ${c}`]=d.topsis[i][j]));return o;});
+const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(out),"Anket Yanıtları");XLSX.writeFile(wb,"yemek-siparis-anket-sonuclari.xlsx");};
+client.auth.getSession().then(({data})=>{if(data.session)load();});
+</script></body></html>
