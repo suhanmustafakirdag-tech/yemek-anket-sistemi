@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yemek Sipariş Uygulamalarının Performans Değerlendirmesi</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<main class="page">
+  <h1>Yemek Sipariş Uygulamalarının Performans Değerlendirmesi</h1>
+  <div class="intro">
+    Bu anket, yemek sipariş uygulamalarının performansını 5 ana kriter üzerinden değerlendirmeyi hedefler. Veriler,<br class="desktop">
+    AHP yöntemi ile kriter ağırlıklarını belirlemek ve TOPSIS yöntemi ile en iyi uygulamayı sıralamak için kullanılacaktır.
+    <p>★ Katılımınız için teşekkür ederiz. Tüm veriler <b>anonim</b> olarak toplanacaktır.</p>
+  </div>
+
+  <form id="survey">
+    <section class="demographics">
+      <div class="question">
+        <p>1.&nbsp; Yemek sipariş uygulamalarını ne sıklıkla kullanırsınız?</p>
+        <div class="options frequency">
+          <label><input type="radio" name="frequency" value="Her gün" required> Her gün</label>
+          <label><input type="radio" name="frequency" value="Haftada birkaç kez"> Haftada birkaç kez</label>
+          <label><input type="radio" name="frequency" value="Ayda birkaç kez"> Ayda birkaç kez</label>
+          <label><input type="radio" name="frequency" value="Nadiren"> Nadiren</label>
+          <label><input type="radio" name="frequency" value="Hiç kullanmıyorum"> Hiç kullanmıyorum</label>
+        </div>
+      </div>
+      <div class="question">
+        <p>2.&nbsp; En sık kullandığınız yemek sipariş uygulaması hangisidir?</p>
+        <div class="options apps">
+          <label><input type="radio" name="favorite_app" value="Yemeksepeti" required> Yemeksepeti</label>
+          <label><input type="radio" name="favorite_app" value="Getir"> Getir</label>
+          <label><input type="radio" name="favorite_app" value="Trendyol Go (Uber Eats)"> Trendyol Go (Uber Eats)</label>
+          <label><input type="radio" name="favorite_app" value="Migros Yemek"> Migros Yemek</label>
+          <label><input type="radio" name="favorite_app" value="Fuudy"> Fuudy</label>
+          <label class="other"><input type="radio" name="favorite_app" value="Diğer"> Diğer: <input id="otherApp" type="text" aria-label="Diğer uygulama"></label>
+        </div>
+      </div>
+      <div class="question short"><label for="age">3.&nbsp; Yaşınız:</label><input id="age" name="age" type="number" min="1" max="120" required></div>
+      <div class="question short"><label for="gender">4.&nbsp; Cinsiyetiniz:</label><input id="gender" name="gender" type="text" required></div>
+    </section>
+
+    <hr>
+    <h2>Lütfen aşağıdaki ikili karşılaştırmalarda, hangi kriterin ne kadar önemli olduğunu işaretleyiniz:</h2>
+    <div class="table-wrap">
+      <table class="ahp">
+        <thead><tr><th></th><th>9</th><th>7</th><th>5</th><th>3</th><th>1</th><th>3</th><th>5</th><th>7</th><th>9</th><th></th></tr></thead>
+        <tbody id="ahpRows"></tbody>
+      </table>
+    </div>
+
+    <h2 class="topsis-title">Aşağıdaki tabloda her uygulamayı beş kriter açısından 1 ile 5 arasında puanlayınız.</h2>
+    <div class="table-wrap">
+      <table class="topsis">
+        <thead><tr><th>Alternatif</th><th>Teslimat Hızı</th><th>Kullanım<br>Kolaylığı</th><th>Fiyat ve<br>Kampanyalar</th><th>Restoran Çeşitliliği</th><th>Müşteri Desteği</th></tr></thead>
+        <tbody id="topsisRows"></tbody>
+      </table>
+    </div>
+    <div class="submit-area">
+      <button type="submit" id="submitBtn">Anketi Gönder</button>
+      <p id="status" role="status"></p>
+    </div>
+  </form>
+  <footer>Yemek Sipariş Uygulamalarının Performans Değerlendirmesi</footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
