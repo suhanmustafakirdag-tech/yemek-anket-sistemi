@@ -1,31 +1,151 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Anket Yönetim Paneli</title><link rel="stylesheet" href="style.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script></head>
-<body><main class="page">
-<h1>Anket Yönetim Paneli</h1>
-<section id="loginBox">
-<p>Yönetici hesabınızla giriş yapın.</p>
-<form id="loginForm"><p><input id="email" type="email" placeholder="E-posta" required></p>
-<p><input id="password" type="password" placeholder="Şifre" required></p>
-<button>Giriş yap</button></form><p id="adminStatus"></p>
-</section>
-<section id="dataBox" hidden>
-<p id="count"></p><button id="refresh">Yanıtları yenile</button> <button id="export">Excel (.xlsx) indir</button> <button id="logout">Çıkış yap</button>
-<div class="table-wrap"><table id="results"><thead><tr><th>Tarih</th><th>Kullanım sıklığı</th><th>En sık kullanılan</th><th>Yaş</th><th>Cinsiyet</th></tr></thead><tbody></tbody></table></div>
-</section></main>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Anket Yönetim Paneli</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;padding:32px 16px;background:#f4f6f8;color:#20242a;font:16px Arial,sans-serif}
+    main{max-width:1050px;margin:0 auto;background:#fff;padding:28px;border-radius:14px;box-shadow:0 4px 22px #0000000d}
+    h1{font-size:27px;margin:0 0 22px}h2{font-size:20px}p{line-height:1.5}.login{max-width:440px}
+    label{display:block;font-weight:600;margin:14px 0 6px}input{width:100%;padding:12px;border:1px solid #cbd2d9;border-radius:8px;font-size:16px}
+    button{border:0;border-radius:8px;background:#1769aa;color:white;padding:12px 18px;font-size:15px;font-weight:600;cursor:pointer;margin:12px 8px 8px 0}
+    button.secondary{background:#5c6670}button:disabled{opacity:.6;cursor:wait}#status{white-space:pre-wrap;color:#a12622}
+    .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0}.table-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px;border:1px solid #dce1e6;text-align:left;vertical-align:top}th{background:#eef2f5}
+    [hidden]{display:none!important}.muted{color:#626d78;font-size:14px}
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<main>
+  <h1>Anket Yönetim Paneli</h1>
+  <section id="loginBox" class="login">
+    <h2>Yönetici girişi</h2>
+    <p>Supabase üzerinde oluşturduğunuz yönetici hesabıyla giriş yapın.</p>
+    <form id="loginForm">
+      <label for="email">E-posta</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Şifre</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button id="loginButton" type="submit">Giriş yap</button>
+    </form>
+    <p id="status" role="status"></p>
+    <p class="muted">Giriş bilgilerinizi kimseyle paylaşmayın.</p>
+  </section>
+  <section id="dataBox" hidden>
+    <p id="count">Yanıtlar yükleniyor…</p>
+    <div class="toolbar">
+      <button id="refreshButton" type="button">Yanıtları yenile</button>
+      <button id="exportButton" type="button">Excel (.xlsx) indir</button>
+      <button id="logoutButton" class="secondary" type="button">Çıkış yap</button>
+    </div>
+    <p id="dataStatus" role="status"></p>
+    <div class="table-wrap"><table><thead><tr><th>Tarih</th><th>Kullanım sıklığı</th><th>En sık kullanılan uygulama</th><th>Yaş</th><th>Cinsiyet</th></tr></thead><tbody id="rowsBody"></tbody></table></div>
+  </section>
+</main>
 <script>
-const URL="https://jaxuowbwddnpqcjdiuua.supabase.co", KEY="sb_publishable_lV_u6Bfv50DZrxJBQ7f3LQ_BqT9vVxs";
-const client=window.supabase.createClient(URL,KEY);
-let rows=[];
-const $=id=>document.getElementById(id);
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const {error}=await client.auth.signInWithPassword({email:$("email").value,password:$("password").value});$("adminStatus").textContent=error? "Giriş başarısız. Bilgileri kontrol edin.":"";if(!error)load();});
-async function load(){const {data,error}=await client.from("survey_responses").select("*").order("created_at",{ascending:false});if(error){$("adminStatus").textContent="Yanıtlar alınamadı.";return;}rows=data;$("loginBox").hidden=true;$("dataBox").hidden=false;$("count").textContent=`Toplam katılımcı: ${rows.length}`;$("results").querySelector("tbody").innerHTML=rows.map(r=>{let d=r.response;return `<tr><td>${new Date(r.created_at).toLocaleString("tr-TR")}</td><td>${d.frequency}</td><td>${d.favorite_app}</td><td>${d.age}</td><td>${d.gender}</td></tr>`}).join("");}
-$("refresh").onclick=load;
-$("logout").onclick=async()=>{await client.auth.signOut();$("dataBox").hidden=true;$("loginBox").hidden=false;};
-$("export").onclick=()=>{const criteria=["Teslimat Hızı","Uygulama Kullanım Kolaylığı","Fiyat ve Kampanyalar","Restoran Çeşitliliği","Müşteri Desteği"];const apps=["Yemeksepeti","Getir","Trendyol Go (Uber Eats)","Migros Yemek","Fuudy"];const pairs=[[0,1],[0,2],[0,3],[0,4],[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]];
-const out=rows.map(r=>{let d=r.response,o={"Kayıt Tarihi":r.created_at,"Kullanım sıklığı":d.frequency,"En sık kullanılan uygulama":d.favorite_app,"Yaş":d.age,"Cinsiyet":d.gender};pairs.forEach((p,i)=>o[`AHP: ${criteria[p[0]]} / ${criteria[p[1]]}`]=d.ahp[i]);apps.forEach((a,i)=>criteria.forEach((c,j)=>o[`TOPSIS: ${a} / ${c}`]=d.topsis[i][j]));return o;});
-const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(out),"Anket Yanıtları");XLSX.writeFile(wb,"yemek-siparis-anket-sonuclari.xlsx");};
-client.auth.getSession().then(({data})=>{if(data.session)load();});
-</script></body></html>
+(() => {
+  // Bu iki değer, anketin çalışan app.js dosyasındaki proje bilgileriyle aynıdır.
+  const SUPABASE_PROJECT_URL = 'https://jaxuowbwddnpqcjdiuua.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_lV_u6Bfv50DZrxJBQ7f3LQ_BqT9vVxs';
+  const $ = (id) => document.getElementById(id);
+  let supabaseClient;
+  let responseRows = [];
+
+  try {
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+      throw new Error('Supabase kütüphanesi yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.');
+    }
+    const parsed = new window.URL(SUPABASE_PROJECT_URL);
+    if (parsed.protocol !== 'https:' || !parsed.hostname.endsWith('.supabase.co')) {
+      throw new Error('Supabase proje adresi biçimi geçersiz.');
+    }
+    supabaseClient = window.supabase.createClient(SUPABASE_PROJECT_URL.trim(), SUPABASE_PUBLISHABLE_KEY.trim());
+  } catch (err) {
+    $('status').textContent = 'Bağlantı başlatılamadı: ' + err.message;
+    console.error(err);
+    return;
+  }
+
+  $('loginForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    $('status').textContent = '';
+    $('loginButton').disabled = true;
+    $('loginButton').textContent = 'Giriş yapılıyor…';
+    try {
+      const { error } = await supabaseClient.auth.signInWithPassword({
+        email: $('email').value.trim(),
+        password: $('password').value
+      });
+      if (error) throw error;
+      await loadResponses();
+    } catch (err) {
+      $('status').textContent = 'Giriş başarısız: ' + (err.message || 'E-posta ve şifrenizi kontrol edin.');
+    } finally {
+      $('loginButton').disabled = false;
+      $('loginButton').textContent = 'Giriş yap';
+    }
+  });
+
+  async function loadResponses() {
+    $('dataStatus').textContent = 'Yanıtlar yükleniyor…';
+    const { data, error } = await supabaseClient.from('survey_responses').select('*').order('created_at', { ascending: false });
+    if (error) {
+      $('dataStatus').textContent = 'Yanıtlar alınamadı: ' + error.message;
+      return;
+    }
+    responseRows = data || [];
+    $('count').textContent = 'Toplam katılımcı: ' + responseRows.length;
+    $('rowsBody').replaceChildren();
+    for (const item of responseRows) {
+      const d = item.response || {};
+      const tr = document.createElement('tr');
+      [new Date(item.created_at).toLocaleString('tr-TR'), d.frequency, d.favorite_app, d.age, d.gender].forEach(value => {
+        const td = document.createElement('td');
+        td.textContent = value == null ? '' : String(value);
+        tr.appendChild(td);
+      });
+      $('rowsBody').appendChild(tr);
+    }
+    $('loginBox').hidden = true;
+    $('dataBox').hidden = false;
+    $('dataStatus').textContent = '';
+  }
+
+  $('refreshButton').addEventListener('click', loadResponses);
+  $('logoutButton').addEventListener('click', async () => {
+    await supabaseClient.auth.signOut();
+    $('dataBox').hidden = true;
+    $('loginBox').hidden = false;
+    $('password').value = '';
+  });
+  $('exportButton').addEventListener('click', () => {
+    if (!window.XLSX) {
+      $('dataStatus').textContent = 'Excel kütüphanesi yüklenemedi. İnternet bağlantınızı kontrol edin.';
+      return;
+    }
+    const criteria = ['Teslimat Hızı','Uygulama Kullanım Kolaylığı','Fiyat ve Kampanyalar','Restoran Çeşitliliği','Müşteri Desteği'];
+    const apps = ['Yemeksepeti','Getir','Trendyol Go (Uber Eats)','Migros Yemek','Fuudy'];
+    const pairs = [[0,1],[0,2],[0,3],[0,4],[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]];
+    const output = responseRows.map(item => {
+      const d = item.response || {};
+      const row = {'Kayıt Tarihi': item.created_at, 'Kullanım sıklığı': d.frequency, 'En sık kullanılan uygulama': d.favorite_app, 'Yaş': d.age, 'Cinsiyet': d.gender};
+      pairs.forEach((pair, i) => row['AHP: ' + criteria[pair[0]] + ' / ' + criteria[pair[1]]] = d.ahp?.[i] ?? '');
+      apps.forEach((app, i) => criteria.forEach((criterion, j) => row['TOPSIS: ' + app + ' / ' + criterion] = d.topsis?.[i]?.[j] ?? ''));
+      return row;
+    });
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(output), 'Anket Yanıtları');
+    XLSX.writeFile(workbook, 'yemek-siparis-anket-sonuclari.xlsx');
+  });
+
+  supabaseClient.auth.getSession().then(({ data, error }) => {
+    if (error) console.error(error);
+    if (data?.session) loadResponses();
+  });
+})();
+</script>
+</body>
+</html>
